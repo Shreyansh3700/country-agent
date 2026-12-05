@@ -238,7 +238,3 @@ limits and cost are.
 - Follow-ups only know the previous answer's countries and fact types, not the full conversation.
   "Which of those is bigger?" two turns later will not work. This is on purpose (see `context`).
 - Fixed field list: other facts (GDP, president, anthem) get a clear "I don't have data on ..." reply.
-
-## License
-Copyright (c) 2026. All rights reserved. This code is shared for the CloudEagle technical
-assessment only. No license to copy, change or reuse it is granted.
