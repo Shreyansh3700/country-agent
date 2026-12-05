@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     # 0 = no proxy: use the socket IP and ignore the header (a client could forge it).
     # 1 = one proxy (Render): use the LAST entry, which that proxy wrote.
     trusted_proxy_hops: int = 0
+    # A header that the edge proxy OVERWRITES with the client IP (Render/Cloudflare:
+    # "cf-connecting-ip"). When set, it wins and X-Forwarded-For is never read.
+    # Safe only if the app port is reachable through that proxy alone.
+    client_ip_header: str = ""
     enable_docs: bool = True                # /docs and /openapi.json
     log_level: str = "INFO"
 

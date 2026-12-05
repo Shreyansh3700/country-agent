@@ -3,7 +3,7 @@
 An AI agent that answers questions about countries ("What is the capital and population of Brazil?").
 Built with **LangGraph**, **FastAPI** and OpenAI. No auth, database, embeddings or RAG.
 
-> Hosted link: _to be added after deployment._
+> Hosted link: https://country-agent-26yt.onrender.com (free plan: the first request after idle can take up to a minute)
 
 ## Data source: a deliberate change
 The assignment names `https://restcountries.com/v3.1/name/{country}`. That endpoint is shut down:
@@ -186,15 +186,21 @@ and pull request.
 - End-to-end deadline per request (25 s).
 
 **Abuse protection**
-- Per-client-IP limit (20/min) and a global limit (300/min) on `/ask`. The global one caps
-  OpenAI spend when many IPs are used.
-- Client IP: `TRUSTED_PROXY_HOPS` (0 = no proxy, use the socket IP and ignore
-  `X-Forwarded-For`; 1 = behind one proxy such as Render, use the entry that proxy appended).
-  The left part of `X-Forwarded-For` is client-controlled and is never trusted, so a rotating
-  header cannot bypass the limit (tested, and verified in the container).
-  **Set `TRUSTED_PROXY_HOPS=1` only when the app port is reachable through the proxy alone.** If
-  clients can reach the app directly, they write the whole header, including its last entry,
-  and can rotate it again. `render.yaml` sets 1, which is right for Render.
+- Per-client-IP limit (20/min) and a global limit on `/ask` (300/min by default, 60/min on
+  Render). The global one caps OpenAI spend when many IPs are used.
+- Client IP, two modes:
+  - `CLIENT_IP_HEADER` (used on Render): read one header that the edge proxy **overwrites**
+    with the address it saw. Render runs behind Cloudflare, so `render.yaml` sets
+    `cf-connecting-ip`; Cloudflare replaces any value the client sends, so a client cannot
+    forge it. The value must be one valid IP; otherwise the socket IP is used.
+    `X-Forwarded-For` is never read in this mode. Its last entry on Render is a Cloudflare
+    edge IP that changes between requests, so it gave one visitor many buckets.
+  - `TRUSTED_PROXY_HOPS` (other hosts, when `CLIENT_IP_HEADER` is empty): 0 = no proxy, use the
+    socket IP and ignore `X-Forwarded-For`; N = behind N proxies that append to it, use the
+    entry N places from the end. The left part of the header is client-controlled and is never trusted.
+  - Both modes are safe **only when the app port is reachable through the proxy alone.** If
+    clients can reach the app directly, they write these headers themselves.
+- Limits are per instance (in memory, no DB by constraint): two instances give twice the limit.
 - A 429 carries `Retry-After` and the same `{"detail": ...}` shape as other errors.
 
 **Operations**
@@ -238,3 +244,7 @@ limits and cost are.
 - Follow-ups only know the previous answer's countries and fact types, not the full conversation.
   "Which of those is bigger?" two turns later will not work. This is on purpose (see `context`).
 - Fixed field list: other facts (GDP, president, anthem) get a clear "I don't have data on ..." reply.
+
+## License
+Copyright (c) 2026. All rights reserved. This code is shared for the CloudEagle technical
+assessment only. No license to copy, change or reuse it is granted.

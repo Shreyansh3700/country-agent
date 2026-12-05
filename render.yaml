@@ -9,6 +9,12 @@ services:
         sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
-      # Render's proxy appends the real client IP to X-Forwarded-For.
+      # Render runs behind Cloudflare, which OVERWRITES cf-connecting-ip with the client IP.
+      # X-Forwarded-For is not used: its last entry is a changing Cloudflare edge IP.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: TRUSTED_PROXY_HOPS
-        value: "1"
+        value: "0"
+      # All clients together: caps OpenAI spend on the public link.
+      - key: GLOBAL_RATE_LIMIT
+        value: 60/minute

@@ -4,6 +4,7 @@
 `app` at module level is what uvicorn serves.
 """
 import asyncio
+import ipaddress
 import logging
 import re
 import time
@@ -46,16 +47,32 @@ DOCS_CSP = (
 )
 
 
-def client_ip_resolver(trusted_proxy_hops: int):
+def _valid_ip(value: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        return None
+
+
+def client_ip_resolver(trusted_proxy_hops: int = 0, client_ip_header: str = ""):
     """Return a slowapi key function that finds the real client IP.
 
-    Each trusted proxy appends the address it saw to X-Forwarded-For, so the real client is
-    the entry `hops` places from the END. Entries further left come from the client and
-    can be forged, which is why uvicorn's `--forwarded-allow-ips='*'` (leftmost entry)
-    let a rotating header bypass the limit.
+    Two modes, chosen by settings:
+    - `client_ip_header` (e.g. cf-connecting-ip on Render, which runs behind Cloudflare):
+      the edge proxy OVERWRITES this header with the address it saw, so a client cannot forge
+      it. Use it when it holds one valid IP, else the socket IP. X-Forwarded-For is never read.
+    - `trusted_proxy_hops` (other hosts): each trusted proxy appends the address it saw to
+      X-Forwarded-For, so the real client is the entry `hops` places from the END. Entries
+      further left come from the client and can be forged, which is why uvicorn's
+      `--forwarded-allow-ips='*'` (leftmost entry) let a rotating header bypass the limit.
+    With neither set, the socket IP is used.
     """
+    header = client_ip_header.strip().lower()
+
     def key(request: Request) -> str:
         socket_ip = request.client.host if request.client else "unknown"
+        if header:
+            return _valid_ip(request.headers.get(header, "")) or socket_ip
         if trusted_proxy_hops <= 0:
             return socket_ip
         chain = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
@@ -82,7 +99,10 @@ def rate_limited(_request: Request, exc: Exception) -> Response:
 def create_app(settings: Settings | None = None, graph: Any = None) -> FastAPI:
     settings = settings or get_settings()
     setup_logging(settings.log_level)
-    limiter = Limiter(key_func=client_ip_resolver(settings.trusted_proxy_hops), default_limits=[])
+    limiter = Limiter(
+        key_func=client_ip_resolver(settings.trusted_proxy_hops, settings.client_ip_header),
+        default_limits=[],
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

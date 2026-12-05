@@ -213,3 +213,45 @@ def test_ui_script_never_uses_inner_html():
 
     js = (Path(__file__).parents[1] / "app" / "static" / "app.js").read_text(encoding="utf-8")
     assert "innerHTML" not in js and "insertAdjacentHTML" not in js and "document.write" not in js
+
+
+# ---- Client IP from an edge header (Render behind Cloudflare) ------------
+
+def test_forged_forwarded_for_ignored_when_ip_header_is_set():
+    # Same real client (one cf-connecting-ip), a new forged X-Forwarded-For every time.
+    with make_client(graph=EchoGraph(), rate_limit="3/minute", client_ip_header="cf-connecting-ip",
+                     trusted_proxy_hops=1) as c:
+        codes = _statuses(c, 6, lambda i: {"cf-connecting-ip": "203.0.113.7",
+                                     "x-forwarded-for": f"10.0.0.{i}, 172.64.0.{i}"})
+    assert codes[:3] == [200] * 3 and codes[3:] == [429] * 3
+
+
+def test_ip_header_values_get_separate_buckets():
+    with make_client(graph=EchoGraph(), rate_limit="2/minute", client_ip_header="cf-connecting-ip") as c:
+        a = _statuses(c, 3, lambda i: {"cf-connecting-ip": "198.51.100.1"})
+        b = _statuses(c, 2, lambda i: {"cf-connecting-ip": "2001:db8::1"})
+    assert a == [200, 200, 429] and b == [200, 200]
+
+
+def test_invalid_or_missing_ip_header_falls_back_to_socket_ip():
+    # "abc", a list, and no header all count against the one socket-IP bucket.
+    values = [{"cf-connecting-ip": "abc"}, {"cf-connecting-ip": "1.2.3.4, 5.6.7.8"}, {}, {}]
+    with make_client(graph=EchoGraph(), rate_limit="3/minute", client_ip_header="cf-connecting-ip") as c:
+        codes = _statuses(c, 4, lambda i: values[i])
+    assert codes == [200, 200, 200, 429]
+
+
+def test_resolver_modes():
+    from starlette.requests import Request
+
+    from app.main import client_ip_resolver
+
+    def req(headers):
+        return Request({"type": "http", "client": ("10.1.1.1", 1234),
+                        "headers": [(k.encode(), v.encode()) for k, v in headers.items()]})
+
+    cf = client_ip_resolver(client_ip_header="CF-Connecting-IP")
+    assert cf(req({"cf-connecting-ip": " 203.0.113.9 "})) == "203.0.113.9"
+    assert cf(req({"cf-connecting-ip": "abc"})) == "10.1.1.1"
+    assert cf(req({"x-forwarded-for": "9.9.9.9"})) == "10.1.1.1"
+    assert client_ip_resolver()(req({"cf-connecting-ip": "203.0.113.9"})) == "10.1.1.1"
