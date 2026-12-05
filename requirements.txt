@@ -1,0 +1,12 @@
+# Exact pins so local, CI and Render builds match.
+# fastapi stays below 0.165: 0.165 crashes with opentelemetry-api 1.46 (get_logger signature).
+fastapi==0.140.13
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+langgraph==1.2.25
+langchain-core==1.9.0
+langchain-openai==1.8.6
+tenacity==9.2.1
+slowapi==0.1.10

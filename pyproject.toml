@@ -1,0 +1,18 @@
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "ARG", "SIM", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG"]
+"app/prompts.py" = ["E501"]  # prompt text: rewrapping changes what the LLM reads
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+[tool.coverage.run]
+source = ["app"]

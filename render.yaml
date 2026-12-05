@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: country-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      # Render's proxy appends the real client IP to X-Forwarded-For.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"

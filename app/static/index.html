@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Country Facts Chat</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.5 9h21M5.5 23h21"/></svg>
+      <h1>Country facts</h1>
+    </div>
+    <button type="button" id="new-chat" class="btn ghost">New chat</button>
+  </header>
+
+  <aside class="rail" aria-labelledby="rail-h">
+    <h2 id="rail-h">What I can answer</h2>
+    <ul class="fields">
+      <li>Population</li><li>Capital</li><li>Currency</li><li>Languages</li>
+      <li>Region and subregion</li><li>Area</li><li>Land borders</li>
+      <li>Time zones</li><li>Calling code</li><li>Flag</li>
+    </ul>
+    <p>Every number comes from public country data, a snapshot from around 2020–2021. If the data has no answer, I say so instead of guessing.</p>
+    <p>Up to 5 countries per question. Follow-ups such as “And its population?” use the last answer.</p>
+  </aside>
+
+  <main class="chat">
+    <div id="thread" class="thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></div>
+    <button type="button" id="to-bottom" class="to-bottom" hidden>Jump to latest</button>
+    <form id="composer" class="composer" autocomplete="off">
+      <label for="q" class="sr">Ask about a country</label>
+      <input id="q" name="q" type="text" maxlength="300" placeholder="Ask about any country" enterkeyhint="send">
+      <button id="send" type="submit" class="btn primary">Send</button>
+      <p id="count" class="count" aria-live="polite"></p>
+    </form>
+  </main>
+</div>
+
+<template id="tpl-bot">
+  <article class="msg bot">
+    <svg class="avatar" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.5 9h21M5.5 23h21"/></svg>
+    <div class="bubble">
+      <div class="meta"><span class="pill" hidden></span><time></time></div>
+      <p class="text"><span class="sr full"></span><span class="shown" aria-hidden="true"></span></p>
+      <div class="slot"></div>
+    </div>
+  </article>
+</template>
+
+<template id="tpl-user">
+  <article class="msg user">
+    <div class="bubble"><p class="text"></p><time></time></div>
+  </article>
+</template>
+
+<template id="tpl-typing">
+  <article class="msg bot typing-row">
+    <svg class="avatar" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M5.5 9h21M5.5 23h21"/></svg>
+    <div class="bubble"><span class="typing" role="status"><span class="sr">Looking that up</span><i></i><i></i><i></i></span></div>
+  </article>
+</template>
+</body>
+</html>
